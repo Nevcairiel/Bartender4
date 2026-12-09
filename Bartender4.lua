@@ -177,22 +177,26 @@ function Bartender4:UpdateBlizzardVehicle()
 			self.vehicleController:SetAttribute("_onstate-vehicle", [[
 				if newstate == "override" then
 					local f = self:GetFrameRef("overrideActionBar")
-					if (f:GetAttribute("actionpage") or 0) > 10 then
+					local page = f and tonumber(f:GetAttribute("actionpage")) or 0
+					if page > 10 or (HasOverrideActionBar() and (GetOverrideBarIndex() or 0) > 10) or HasVehicleActionBar() then
 						newstate = "vehicle"
 					end
 				end
 				if newstate == "vehicle" then
 					for i=1,6 do
-						local button, vbutton = ("CLICK BT4Button%d:Keybind"):format(i), ("OverrideActionBarButton%d"):format(i)
+						local button, vbutton = ("CLICK BT4Button%d:Keybind"):format(i), ("ACTIONBUTTON%d"):format(i)
 						for k=1,select("#", GetBindingKey(button)) do
 							local key = select(k, GetBindingKey(button))
-							self:SetBindingClick(true, key, vbutton)
+							if key and key ~= "" then
+								self:SetBinding(true, key, vbutton)
+							end
 						end
 						-- do the same for the default UIs bindings
-						button = ("ACTIONBUTTON%d"):format(i)
-						for k=1,select("#", GetBindingKey(button)) do
-							local key = select(k, GetBindingKey(button))
-							self:SetBindingClick(true, key, vbutton)
+						for k=1,select("#", GetBindingKey(vbutton)) do
+							local key = select(k, GetBindingKey(vbutton))
+							if key and key ~= "" then
+								self:SetBinding(true, key, vbutton)
+							end
 						end
 					end
 				else
@@ -200,12 +204,13 @@ function Bartender4:UpdateBlizzardVehicle()
 				end
 			]])
 		end
-		RegisterStateDriver(self.vehicleController, "vehicle", "[overridebar]override;[vehicleui]vehicle;novehicle")
+		RegisterStateDriver(self.vehicleController, "vehicle", "[vehicleui]vehicle;[overridebar]override;novehicle")
 	else
 		--MainMenuBar:SetParent(self.UIHider)
 		OverrideActionBar:SetParent(self.UIHider)
 		if self.vehicleController then
 			UnregisterStateDriver(self.vehicleController, "vehicle")
+			self.vehicleController:SetAttribute("state-vehicle", "novehicle")
 		end
 	end
 end
