@@ -185,7 +185,7 @@ function StateBar:UpdateStates(returnOnly)
 
 		-- possessing will always be the most important change, if enabled
 		if self:GetStateOption("possess") then
-			table.insert(statedriver, "[overridebar][possessbar][shapeshift]possess;[bonusbar:5]dragon")
+			table.insert(statedriver, "[vehicleui][overridebar][possessbar][shapeshift]possess;[bonusbar:5]dragon")
 		end
 
 		-- highest priority have our temporary quick-swap keys
@@ -233,7 +233,7 @@ function StateBar:UpdateStates(returnOnly)
 	end
 
 	if statedriver then
-		statedriver = statedriver:gsub("%[bonusbar:5%]11", "[overridebar][possessbar][shapeshift]possess;[bonusbar:5]dragon")
+		statedriver = statedriver:gsub("%[bonusbar:5%]11", "[vehicleui][overridebar][possessbar][shapeshift]possess;[bonusbar:5]dragon")
 	end
 
 	self:SetAttribute("_onstate-page", [[

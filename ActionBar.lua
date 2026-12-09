@@ -255,6 +255,14 @@ function ActionBar:UpdateButtons(numbuttons, offset)
 	end
 
 	local updateBindings = (numbuttons > #buttons)
+	local vehiclePage = GetVehicleBarIndex and GetVehicleBarIndex()
+	local overridePage = GetOverrideBarIndex and GetOverrideBarIndex()
+	local tempShapeshiftPage = GetTempShapeshiftBarIndex and GetTempShapeshiftBarIndex()
+	local maxPage = Bartender4.Features.MainlineBarLayout and 32 or 18
+	if vehiclePage and vehiclePage > maxPage then maxPage = vehiclePage end
+	if overridePage and overridePage > maxPage then maxPage = overridePage end
+	if tempShapeshiftPage and tempShapeshiftPage > maxPage then maxPage = tempShapeshiftPage end
+
 	-- create more buttons if needed
 	for i = updateStartValue, numbuttons do
 		local absid = (self.id - 1) * 12 + i
@@ -262,7 +270,7 @@ function ActionBar:UpdateButtons(numbuttons, offset)
 			buttons[i] = LAB10:CreateButton(absid, format("BT4Button%d", absid), self, nil)
 		end
 		local offsetid = (i + offset - 1) % 12 + 1
-		for k = 1,18 do
+		for k = 1, maxPage do
 			buttons[i]:SetState(k, "action", (k - 1) * 12 + offsetid)
 		end
 		buttons[i]:SetState(0, "action", (self.id - 1) * 12 + offsetid)
@@ -278,6 +286,15 @@ function ActionBar:UpdateButtons(numbuttons, offset)
 				buttons[i]:SetState(16, "custom", customExitButton)
 				buttons[i]:SetState(17, "custom", customExitButton)
 				buttons[i]:SetState(18, "custom", customExitButton)
+				if vehiclePage and vehiclePage > 10 then
+					buttons[i]:SetState(vehiclePage, "custom", customExitButton)
+				end
+				if tempShapeshiftPage and tempShapeshiftPage > 10 then
+					buttons[i]:SetState(tempShapeshiftPage, "custom", customExitButton)
+				end
+				if overridePage and overridePage > 10 then
+					buttons[i]:SetState(overridePage, "custom", customExitButton)
+				end
 			else
 				buttons[i]:SetState(11, "custom", customExitButton)
 				buttons[i]:SetState(12, "custom", customExitButton)
