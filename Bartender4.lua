@@ -23,6 +23,7 @@ local defaults = {
 		selfcastrightclick = false,
 		snapping = true,
 		blizzardVehicle = false,
+		barTypes = {},
 		flyoutBackground = true,
 		spellCastVFX = true,
 		minimapIcon = {},
@@ -165,7 +166,7 @@ end
 
 function Bartender4:UpdateBlizzardVehicle()
 	if not OverrideActionBar then return end -- classic doesn't have this
-	if self.db.profile.blizzardVehicle then
+	if self.db.profile.blizzardVehicle or self:IsNativeBar(1) then
 		--MainMenuBar:SetParent(UIParent)
 		OverrideActionBar:SetParent(UIParent)
 		if ActionBarController_GetCurrentActionBarState() ~= LE_ACTIONBAR_STATE_OVERRIDE then

@@ -111,6 +111,7 @@ local BINDING_MAPPINGS = {
 
 
 local defaults = {
+	char = { independentActions = {} },
 	profile = {
 		actionbars = abdefaults,
 	}
@@ -128,13 +129,14 @@ end
 -- setup the 10 actionbars
 local first = true
 function BT4ActionBars:OnEnable()
+	self:RegisterIndependentActions()
 	if first then
 		self.playerclass = select(2, UnitClass("player"))
 		self.actionbars = {}
 
 		for _, i in ipairs(LIST_ACTIONBARS) do
 			local config = self.db.profile.actionbars[i]
-			if config.enabled then
+			if config.enabled and not Bartender4:IsNativeOnlyBar(i) then
 				self.actionbars[i] = self:Create(i, config, BINDING_MAPPINGS[i])
 			else
 				self:CreateBarOption(i, self.disabledoptions)
@@ -198,7 +200,7 @@ function BT4ActionBars:SetupOptions()
 		-- iterate over bars and create their option tables
 		for _, i in ipairs(LIST_ACTIONBARS) do
 			local config = self.db.profile.actionbars[i]
-			if config.enabled then
+			if config.enabled and not Bartender4:IsNativeOnlyBar(i) then
 				self:CreateBarOption(i)
 			else
 				self:CreateBarOption(i, self.disabledoptions)
@@ -215,8 +217,10 @@ function BT4ActionBars:ApplyConfig()
 		if self.actionbars[i] then
 			self.actionbars[i].config = config
 		end
-		if config.enabled then
+		if config.enabled and not Bartender4:IsNativeOnlyBar(i) then
 			self:EnableBar(i)
+		elseif Bartender4:IsNativeOnlyBar(i) then
+			self:CreateBarOption(i, self.disabledoptions)
 		else
 			self:DisableBar(i)
 		end
@@ -276,12 +280,15 @@ function BT4ActionBars:ReassignBindings()
 			local frame = self.actionbars[id]
 			if frame then
 				ClearOverrideBindings(frame)
-				for i = 1,min(#frame.buttons, 12) do
-					local button, real_button = mapping:format(i), frame.buttons[i]:GetName()
-					for k=1, select('#', GetBindingKey(button)) do
-						local key = select(k, GetBindingKey(button))
-						if key and key ~= "" then
-							SetOverrideBindingClick(frame, false, key, real_button, "Keybind")
+				-- Native bars must retain their standard WoW bindings in Both mode.
+				if not Bartender4:IsNativeBar(id) then
+					for i = 1,min(#frame.buttons, 12) do
+						local button, real_button = mapping:format(i), frame.buttons[i]:GetName()
+						for k=1, select('#', GetBindingKey(button)) do
+							local key = select(k, GetBindingKey(button))
+							if key and key ~= "" then
+								SetOverrideBindingClick(frame, false, key, real_button, "Keybind")
+							end
 						end
 					end
 				end
@@ -335,7 +342,9 @@ function BT4ActionBars:Create(id, config, bindingmapping)
 	id = tostring(id)
 	local bar = setmetatable(Bartender4.StateBar:Create(id, config, self:GetBarName(id)), ActionBar_MT)
 	bar.module = self
-	bar.bindingmapping = bindingmapping
+	-- Without a shared target, LibActionButton binds directly to this button.
+	-- Standard ACTIONBUTTON/MULTIACTIONBAR bindings remain native in Both mode.
+	bar.bindingmapping = not Bartender4:IsNativeBar(id) and bindingmapping or nil
 
 	bar:SetScript("OnEvent", bar.OnEvent)
 	if not Bartender4.GameType.Classic or Bartender4.GameType.ClassicCata or Bartender4.GameType.ClassicMists then
@@ -365,6 +374,10 @@ end
 
 function BT4ActionBars:EnableBar(id)
 	id = tonumber(id)
+	if Bartender4:IsNativeOnlyBar(id) then
+		self:CreateBarOption(id, self.disabledoptions)
+		return
+	end
 	local bar = self.actionbars[id]
 	local config = self.db.profile.actionbars[id]
 	config.enabled = true

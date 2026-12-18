@@ -74,6 +74,7 @@ PetButton.lua
 
 ## Modules ##
 ActionBars.lua
+IndependentActions.lua
 BagBar.lua
 PetBar.lua
 StanceBar.lua

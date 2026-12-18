@@ -39,32 +39,59 @@ local function hideActionButton(button)
 	end
 end
 
+-- Only real Blizzard action bars have a native counterpart. Ownership is fixed
+-- at login: hiding a Blizzard button removes events that cannot safely be restored.
+Bartender4.NativeActionBarMap = {
+	[1] = { "MainActionBar", "ActionButton" },
+	[6] = { "MultiBarBottomLeft", "MultiBarBottomLeftButton" },
+	[5] = { "MultiBarBottomRight", "MultiBarBottomRightButton" },
+	[3] = { "MultiBarRight", "MultiBarRightButton" },
+	[4] = { "MultiBarLeft", "MultiBarLeftButton" },
+	[13] = { "MultiBar5", "MultiBar5Button" },
+	[14] = { "MultiBar6", "MultiBar6Button" },
+	[15] = { "MultiBar7", "MultiBar7Button" },
+}
+
+function Bartender4:SupportsNativeBar(id)
+	return self.GameType.Mainline and self.NativeActionBarMap[tonumber(id)] ~= nil
+end
+
+function Bartender4:GetBarMode(id)
+	local mode = self.db.profile.barTypes[tonumber(id)]
+	if mode == "native" then return "native" end
+	if mode == "both" then return "both" end
+	return "bartender"
+end
+
+function Bartender4:IsNativeOnlyBar(id)
+	return self.activeBarModes and self.activeBarModes[tonumber(id)] == "native" or false
+end
+
+function Bartender4:IsNativeBar(id)
+	local mode = self.activeBarModes and self.activeBarModes[tonumber(id)]
+	return mode == "native" or mode == "both"
+end
+
 function Bartender4:HideBlizzard()
 	-- Hidden parent frame
 	local UIHider = CreateFrame("Frame")
 	UIHider:Hide()
 	self.UIHider = UIHider
 
-	hideActionBarFrame(MainMenuBar, false) -- <= 11.2.5
-	hideActionBarFrame(MainActionBar, false) -- >= 11.2.7/12.0
-	hideActionBarFrame(MultiBarBottomLeft, true)
-	hideActionBarFrame(MultiBarBottomRight, true)
-	hideActionBarFrame(MultiBarLeft, true)
-	hideActionBarFrame(MultiBarRight, true)
-	hideActionBarFrame(MultiBar5, true)
-	hideActionBarFrame(MultiBar6, true)
-	hideActionBarFrame(MultiBar7, true)
-
-	-- Hide MultiBar Buttons, but keep the bars alive
-	for i=1,12 do
-		hideActionButton(_G["ActionButton" .. i])
-		hideActionButton(_G["MultiBarBottomLeftButton" .. i])
-		hideActionButton(_G["MultiBarBottomRightButton" .. i])
-		hideActionButton(_G["MultiBarRightButton" .. i])
-		hideActionButton(_G["MultiBarLeftButton" .. i])
-		hideActionButton(_G["MultiBar5Button" .. i])
-		hideActionButton(_G["MultiBar6Button" .. i])
-		hideActionButton(_G["MultiBar7Button" .. i])
+	self.activeBarModes = {}
+	for id, bar in pairs(self.NativeActionBarMap) do
+		local mode = self:SupportsNativeBar(id) and self:GetBarMode(id) or "bartender"
+		self.activeBarModes[id] = mode
+		local native = mode == "native" or mode == "both"
+		if not native then
+			hideActionBarFrame(_G[bar[1]], id ~= 1)
+			if id == 1 then
+				hideActionBarFrame(MainMenuBar, false) -- <= 11.2.5
+			end
+			for i = 1, 12 do
+				hideActionButton(_G[bar[2] .. i])
+			end
+		end
 	end
 
 	hideActionBarFrame(MicroButtonAndBagsBar, false)
@@ -83,7 +110,7 @@ function Bartender4:HideBlizzard()
 	end
 
 	-- these events drive visibility, we want the MainMenuBar to remain invisible
-	if MainMenuBar then -- <= 11.2.5
+	if MainMenuBar and not self:IsNativeBar(1) then -- <= 11.2.5
 		MainMenuBar:UnregisterEvent("PLAYER_REGEN_ENABLED")
 		MainMenuBar:UnregisterEvent("PLAYER_REGEN_DISABLED")
 		MainMenuBar:UnregisterEvent("ACTIONBAR_SHOWGRID")

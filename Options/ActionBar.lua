@@ -352,7 +352,46 @@ function module:CreateBarOption(id, options)
 			childGroups = "tab",
 		}
 	end
-	self.options[id].args = options
+	if not Bartender4:SupportsNativeBar(id) then
+		self.options[id].args = options
+		Bartender4:RegisterActionBarOptions(id, self.options[id])
+		return
+	end
+	-- Copy the general group so per-bar ownership controls do not mutate the
+	-- shared enabled/disabled option templates.
+	local args = {}
+	for key, value in pairs(options) do args[key] = value end
+	local general = {}
+	for key, value in pairs(options.general) do general[key] = value end
+	general.args = {}
+	for key, value in pairs(options.general.args) do general.args[key] = value end
+	args.general = general
+	local barID = tonumber(id)
+	general.args.implementation = {
+		order = 3,
+		type = "select",
+		name = L["Bar Type"],
+		width = "full",
+		desc = L["Choose Native, Bartender, or Both to keep both versions available. Changes require /reload. Configure each bar using its own settings."],
+		values = { native = L["Native"], bartender = L["Bartender"], both = L["Both"] },
+		sorting = { "native", "bartender", "both" },
+		get = function() return Bartender4:GetBarMode(barID) end,
+		set = function(_, value)
+			if InCombatLockdown() then return end
+			Bartender4.db.profile.barTypes[barID] = value ~= "bartender" and value or nil
+			Bartender4:Print(L["Bar type saved. Type /reload to apply it."])
+		end,
+		disabled = InCombatLockdown,
+	}
+	if Bartender4:IsNativeOnlyBar(barID) then
+		general.args.enabled = nil
+		general.args.nativeInfo = {
+			order = 5,
+			type = "description",
+			name = L["This bar is controlled by Blizzard. Use WoW's Edit Mode and action bar settings to configure it. Use standard WoW action bar keybindings for native casting features. Bar type changes take effect after /reload."],
+		}
+	end
+	self.options[id].args = args
 
 	-- register options in the BT GUI
 	Bartender4:RegisterActionBarOptions(id, self.options[id])

@@ -68,11 +68,13 @@ function ActionBar:OnEvent(event, ...)
 			self.updateSmartTargetOnOutOfCombat = true
 		else
 			self:SetupSmartTarget()
+			if Bartender4:IsNativeBar(self.id) then self:UpdateButtons() end
 		end
 	elseif event == "PLAYER_REGEN_ENABLED" then
 		if self.updateSmartTargetOnOutOfCombat and not InCombatLockdown() then
 			self.updateSmartTargetOnOutOfCombat = nil
 			self:SetupSmartTarget()
+			if Bartender4:IsNativeBar(self.id) then self:UpdateButtons() end
 		end
 	end
 
@@ -109,7 +111,8 @@ function ActionBar:UpdateButtonConfig()
 
 	self.buttonConfig.keyBoundClickButton = "Keybind"
 
-	self.buttonConfig.actionButtonUI = true
+	-- Direct buttons in Both mode must not register as shared action-slot UI.
+	self.buttonConfig.actionButtonUI = not Bartender4:IsNativeBar(self.id)
 	self.buttonConfig.spellCastVFX = Bartender4.db.profile.spellCastVFX
 
 	updateTextElementConfig(self.buttonConfig.text.hotkey, self.config.elements.hotkey)
@@ -249,11 +252,16 @@ function ActionBar:UpdateButtons(numbuttons, offset)
 		offset = min(self.config.buttonOffset, 11)
 	end
 
+	local independentActions
+	if Bartender4:IsNativeBar(self.id) then
+		independentActions = self.module:GetIndependentActions(self.id)
+	end
 	local updateStartValue = #buttons + 1
-	if self.currentButtonOffset ~= offset then
+	if self.currentButtonOffset ~= offset or self.independentActions ~= independentActions then
 		updateStartValue = 1
 	end
 
+	self.independentActions = independentActions
 	local updateBindings = (numbuttons > #buttons)
 	local vehiclePage = C_ActionBar.GetVehicleBarIndex()
 	local overridePage = C_ActionBar.GetOverrideBarIndex()
@@ -270,10 +278,16 @@ function ActionBar:UpdateButtons(numbuttons, offset)
 			buttons[i] = LAB10:CreateButton(absid, format("BT4Button%d", absid), self, nil)
 		end
 		local offsetid = (i + offset - 1) % 12 + 1
-		for k = 1, maxPage do
-			buttons[i]:SetState(k, "action", (k - 1) * 12 + offsetid)
+		if independentActions then
+			for k = 0, maxPage do
+				self:RestoreIndependentButton(buttons[i], k, offsetid)
+			end
+		else
+			for k = 1, maxPage do
+				buttons[i]:SetState(k, "action", (k - 1) * 12 + offsetid)
+			end
+			buttons[i]:SetState(0, "action", (self.id - 1) * 12 + offsetid)
 		end
-		buttons[i]:SetState(0, "action", (self.id - 1) * 12 + offsetid)
 
 		if self.MasqueGroup then
 			buttons[i]:AddToMasque(self.MasqueGroup)
@@ -281,7 +295,7 @@ function ActionBar:UpdateButtons(numbuttons, offset)
 
 		self:SetupSmartButton(buttons[i])
 
-		if i == 12 then
+		if i == 12 and not independentActions then
 			if Bartender4.Features.MainlineBarLayout then
 				buttons[i]:SetState(16, "custom", customExitButton)
 				buttons[i]:SetState(17, "custom", customExitButton)
