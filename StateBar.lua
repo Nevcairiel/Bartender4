@@ -185,7 +185,7 @@ function StateBar:UpdateStates(returnOnly)
 
 		-- possessing will always be the most important change, if enabled
 		if self:GetStateOption("possess") then
-			table.insert(statedriver, "[vehicleui][overridebar][possessbar][shapeshift]possess;[bonusbar:5]dragon")
+			table.insert(statedriver, "[overridebar][possessbar][shapeshift]possess;[bonusbar:5]dragon;[vehicleui]vehicleui")
 		end
 
 		-- highest priority have our temporary quick-swap keys
@@ -233,26 +233,30 @@ function StateBar:UpdateStates(returnOnly)
 	end
 
 	if statedriver then
-		statedriver = statedriver:gsub("%[bonusbar:5%]11", "[vehicleui][overridebar][possessbar][shapeshift]possess;[bonusbar:5]dragon")
+		statedriver = statedriver:gsub("%[bonusbar:5%]11", "[overridebar][possessbar][shapeshift]possess;[bonusbar:5]dragon;[vehicleui]vehicleui")
 	end
 
 	self:SetAttribute("_onstate-page", [[
-		if newstate == "possess" or newstate == "dragon" or newstate == "11" then
+		if newstate == "possess" or newstate == "dragon" or newstate == "vehicleui" or newstate == "11" then
+			local stateoverride
 			if HasVehicleActionBar() then
-				newstate = GetVehicleBarIndex()
+				stateoverride = GetVehicleBarIndex()
 			elseif HasOverrideActionBar() then
-				newstate = GetOverrideBarIndex()
+				stateoverride = GetOverrideBarIndex()
 			elseif HasTempShapeshiftActionBar() then
-				newstate = GetTempShapeshiftBarIndex()
+				stateoverride = GetTempShapeshiftBarIndex()
 			elseif HasBonusActionBar() then
-				newstate = GetBonusBarIndex()
-			else
-				newstate = nil
+				stateoverride = GetBonusBarIndex()
 			end
-			if not newstate then
+			if not stateoverride then
+				if newstate == "vehicleui" then
+					-- The vehicle UI can be active without an action bar. Keep the current page.
+					return
+				end
 				print("Bartender4: Cannot determine possess/vehicle action bar page, please report this!")
-				newstate = 12
+				stateoverride = 12
 			end
+			newstate = stateoverride
 		end
 		self:SetAttribute("state", newstate)
 		control:ChildUpdate("state", newstate)
