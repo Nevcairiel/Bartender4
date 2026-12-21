@@ -35,7 +35,7 @@ local function hideActionButton(button)
 
 	-- on classic severing the link for some reason causes more events to fire, and the client to stall a bit
 	if not Bartender4.GameType.Classic then
-		button.bar = nil
+		Bartender4.Util:PurgeKey(button, "bar")
 	end
 end
 
