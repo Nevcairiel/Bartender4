@@ -39,7 +39,7 @@ local function VehicleButton_Update(self)
 	if ShouldVehicleButtonBeShown() then
 		self:Show()
 		self:Enable()
-	else
+	elseif self:IsShown() then
 		self:SetHighlightTexture([[Interface\Buttons\ButtonHilight-Square]], "ADD")
 		self:UnlockHighlight()
 		self:Hide()
@@ -92,8 +92,8 @@ local function CreateVehicleButton(parent)
 
 	button:RegisterEvent("UPDATE_BONUS_ACTIONBAR")
 	button:RegisterEvent("UPDATE_MULTI_CAST_ACTIONBAR")
-	button:RegisterEvent("UNIT_ENTERED_VEHICLE")
-	button:RegisterEvent("UNIT_EXITED_VEHICLE")
+	button:RegisterUnitEvent("UNIT_ENTERED_VEHICLE", "player")
+	button:RegisterUnitEvent("UNIT_EXITED_VEHICLE", "player")
 	button:RegisterEvent("VEHICLE_UPDATE")
 
 	return button
