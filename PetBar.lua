@@ -45,8 +45,8 @@ function PetBarMod:OnEnable()
 	self.bar:RegisterEvent("PLAYER_CONTROL_LOST")
 	self.bar:RegisterEvent("PLAYER_CONTROL_GAINED")
 	self.bar:RegisterEvent("PLAYER_FARSIGHT_FOCUS_CHANGED")
-	self.bar:RegisterEvent("UNIT_PET")
-	self.bar:RegisterEvent("UNIT_FLAGS")
+	self.bar:RegisterUnitEvent("UNIT_PET", "player")
+	self.bar:RegisterUnitEvent("UNIT_FLAGS", "pet")
 	self.bar:RegisterEvent("PET_BAR_UPDATE")
 	self.bar:RegisterEvent("PET_BAR_UPDATE_COOLDOWN")
 	self.bar:RegisterEvent("PET_BAR_UPDATE_USABLE")
@@ -122,15 +122,23 @@ PetBar.button_width = 30
 PetBar.button_height = 30
 function PetBar:OnEvent(event, arg1)
 	if ( event == "PET_BAR_UPDATE" or (event == "UNIT_PET" and arg1 == "player") or event == "PET_UI_UPDATE" or event == "UPDATE_VEHICLE_ACTIONBAR") then
-		self:ForAll("Update")
+		local hasPetActionBar = PetHasActionBar()
+		if hasPetActionBar or self.hasPetActionBar then
+			self.hasPetActionBar = hasPetActionBar
+			self:ForAll("Update")
+		end
 	elseif ( event == "PLAYER_CONTROL_LOST" or event == "PLAYER_CONTROL_GAINED" or event == "PLAYER_FARSIGHT_FOCUS_CHANGED" or event == "PET_BAR_UPDATE_USABLE" or event == "PLAYER_TARGET_CHANGED" or event == "PLAYER_MOUNT_DISPLAY_CHANGED" ) then
-		self:ForAll("Update")
+		if PetHasActionBar() then
+			self:ForAll("Update")
+		end
 	elseif ( (event == "UNIT_FLAGS") or (event == "UNIT_AURA") ) then
-		if arg1 == "pet" then
+		if arg1 == "pet" and PetHasActionBar() then
 			self:ForAll("Update")
 		end
 	elseif ( event =="PET_BAR_UPDATE_COOLDOWN" ) then
-		self:ForAll("UpdateCooldown")
+		if PetHasActionBar() then
+			self:ForAll("UpdateCooldown")
+		end
 	elseif event == "PET_BAR_SHOWGRID" then
 		self:ForAll("ShowGrid")
 	elseif event == "PET_BAR_HIDEGRID" then
@@ -151,6 +159,7 @@ function PetBar:ApplyConfig(config)
 	end
 
 	self:UpdateButtonLayout()
+	self.hasPetActionBar = PetHasActionBar()
 	self:ForAll("Update")
 	self:ForAll("ApplyStyle", self.config.style)
 end
