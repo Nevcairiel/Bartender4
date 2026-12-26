@@ -38,7 +38,7 @@ function Bartender4.StateBar:Create(id, config, name)
 	if playerclass == "DRUID" then
 		if not Bartender4.GameType.ClassicEra then
 			bar:RegisterEvent("PLAYER_TALENT_UPDATE")
-			bar:RegisterEvent("PLAYER_SPECIALIZATION_CHANGED")
+			bar:RegisterUnitEvent("PLAYER_SPECIALIZATION_CHANGED", "player")
 		end
 		bar:RegisterEvent("PLAYER_REGEN_ENABLED")
 		bar:SetScript("OnEvent", StateBar.OnEvent)

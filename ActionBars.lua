@@ -340,7 +340,7 @@ function BT4ActionBars:Create(id, config, bindingmapping)
 	bar:SetScript("OnEvent", bar.OnEvent)
 	if not Bartender4.GameType.Classic or Bartender4.GameType.ClassicCata or Bartender4.GameType.ClassicMists then
 		bar:RegisterEvent("PLAYER_TALENT_UPDATE")
-		bar:RegisterEvent("PLAYER_SPECIALIZATION_CHANGED")
+		bar:RegisterUnitEvent("PLAYER_SPECIALIZATION_CHANGED", "player")
 	end
 
 	bar:RegisterEvent("LEARNED_SPELL_IN_SKILL_LINE")
