@@ -93,6 +93,7 @@ read_globals = {
 	"IsPetAttackAction",
 	"IsWatchingHonorAsXP",
 	"Mixin",
+	"PetHasActionBar",
 	"PickupPetAction",
 	"PlaySound",
 	"SaveBindings",
