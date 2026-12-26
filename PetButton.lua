@@ -94,11 +94,20 @@ function PetButtonPrototype:Update()
 
 	self.isToken = isToken
 
-	if spellID then
-		local spell = Spell:CreateFromSpellID(spellID)
-		self.spellDataLoadedCancelFunc = spell:ContinueWithCancelOnSpellLoad(function()
-			self.tooltipSubtext = spell:GetSpellSubtext()
-		end)
+	if spellID ~= self.lastSpellID then
+		if self.spellDataLoadedCancelFunc then
+			self.spellDataLoadedCancelFunc()
+			self.spellDataLoadedCancelFunc = nil
+		end
+		self.lastSpellID = spellID
+		self.tooltipSubtext = nil
+		if spellID then
+			local spell = Spell:CreateFromSpellID(spellID)
+			self.spellDataLoadedCancelFunc = spell:ContinueWithCancelOnSpellLoad(function()
+				self.tooltipSubtext = spell:GetSpellSubtext()
+				self.spellDataLoadedCancelFunc = nil
+			end)
+		end
 	end
 
 	if isActive then
@@ -150,26 +159,30 @@ function PetButtonPrototype:Update()
 
 
 		if not self.parent.MasqueGroup then
-			self.SlotBackground:Hide()
-			if self.parent.config.hideborder then
-				self.NormalTexture:SetTexture()
-				self.icon:RemoveMaskTexture(self.IconMask)
-				self.HighlightTexture:SetSize(34, 33)
-				self.HighlightTexture:SetPoint("TOPLEFT", self, "TOPLEFT", -1.5, 1.5)
-				self.CheckedTexture:SetSize(34, 33)
-				self.CheckedTexture:SetPoint("TOPLEFT", self, "TOPLEFT", -1.5, 1.5)
-				self.cooldown:ClearAllPoints()
-				self.cooldown:SetAllPoints()
-			else
-				self:SetNormalAtlas("UI-HUD-ActionBar-IconFrame-AddRow")
-				self.icon:AddMaskTexture(self.IconMask)
-				self.HighlightTexture:SetSize(31.6, 30.9)
-				self.HighlightTexture:SetPoint("TOPLEFT")
-				self.CheckedTexture:SetSize(31.6, 30.9)
-				self.CheckedTexture:SetPoint("TOPLEFT")
-				self.cooldown:ClearAllPoints()
-				self.cooldown:SetPoint("TOPLEFT", self, "TOPLEFT", 1.7, -1.7)
-				self.cooldown:SetPoint("BOTTOMRIGHT", self, "BOTTOMRIGHT", -1, 1)
+			local borderState = self.parent.config.hideborder and 1 or 2
+			if self.borderState ~= borderState then
+				self.borderState = borderState
+				self.SlotBackground:Hide()
+				if borderState == 1 then
+					self.NormalTexture:SetTexture()
+					self.icon:RemoveMaskTexture(self.IconMask)
+					self.HighlightTexture:SetSize(34, 33)
+					self.HighlightTexture:SetPoint("TOPLEFT", self, "TOPLEFT", -1.5, 1.5)
+					self.CheckedTexture:SetSize(34, 33)
+					self.CheckedTexture:SetPoint("TOPLEFT", self, "TOPLEFT", -1.5, 1.5)
+					self.cooldown:ClearAllPoints()
+					self.cooldown:SetAllPoints()
+				else
+					self:SetNormalAtlas("UI-HUD-ActionBar-IconFrame-AddRow")
+					self.icon:AddMaskTexture(self.IconMask)
+					self.HighlightTexture:SetSize(31.6, 30.9)
+					self.HighlightTexture:SetPoint("TOPLEFT")
+					self.CheckedTexture:SetSize(31.6, 30.9)
+					self.CheckedTexture:SetPoint("TOPLEFT")
+					self.cooldown:ClearAllPoints()
+					self.cooldown:SetPoint("TOPLEFT", self, "TOPLEFT", 1.7, -1.7)
+					self.cooldown:SetPoint("BOTTOMRIGHT", self, "BOTTOMRIGHT", -1, 1)
+				end
 			end
 		end
 		self:ShowButton()
@@ -179,7 +192,8 @@ function PetButtonPrototype:Update()
 	else
 		self.icon:Hide()
 
-		if not self.parent.MasqueGroup then
+		if not self.parent.MasqueGroup and self.borderState ~= 0 then
+			self.borderState = 0
 			self.SlotBackground:Show()
 			self:SetNormalAtlas("UI-HUD-ActionBar-IconFrame-AddRow")
 		end
@@ -192,7 +206,6 @@ function PetButtonPrototype:Update()
 	end
 
 	self:UpdateCooldown()
-	self:UpdateHotkeys()
 end
 
 function PetButtonPrototype:UpdateHotkeys()

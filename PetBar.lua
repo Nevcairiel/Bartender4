@@ -68,8 +68,9 @@ function PetBarMod:OnEnable()
 end
 
 function PetBarMod:ReassignBindings()
-	if InCombatLockdown() then return end
 	if not self.bar or not self.bar.buttons then return end
+	self.bar:ForAll("UpdateHotkeys")
+	if InCombatLockdown() then return end
 	ClearOverrideBindings(self.bar)
 
 	if not Bartender4.GameType.Mainline then
@@ -148,6 +149,7 @@ end
 
 function PetBar:UpdateButtonConfig()
 	self:ForAll("Update")
+	self:ForAll("UpdateHotkeys")
 end
 
 function PetBar:ApplyConfig(config)
@@ -161,5 +163,6 @@ function PetBar:ApplyConfig(config)
 	self:UpdateButtonLayout()
 	self.hasPetActionBar = PetHasActionBar()
 	self:ForAll("Update")
+	self:ForAll("UpdateHotkeys")
 	self:ForAll("ApplyStyle", self.config.style)
 end
