@@ -132,6 +132,8 @@ function BT4ActionBars:OnEnable()
 		self.playerclass = select(2, UnitClass("player"))
 		self.actionbars = {}
 
+		self:InitSmartTargetEvents()
+
 		for _, i in ipairs(LIST_ACTIONBARS) do
 			local config = self.db.profile.actionbars[i]
 			if config.enabled then
@@ -330,21 +332,48 @@ function BT4ActionBars:GetBarName(id)
 	return (L["Bar %s"]):format(id)
 end
 
+function BT4ActionBars:InitSmartTargetEvents()
+	local frame = CreateFrame("Frame")
+	frame:SetScript("OnEvent", function(_, event)
+		if event == "PLAYER_REGEN_ENABLED" then
+			if self.updateSmartTargetOnOutOfCombat and not InCombatLockdown() then
+				self.updateSmartTargetOnOutOfCombat = nil
+				frame:UnregisterEvent("PLAYER_REGEN_ENABLED")
+				self:UpdateSmartTarget()
+			end
+		else
+			Bartender4.ActionBar:InvalidateSmartTargetCache()
+			if InCombatLockdown() then
+				self.updateSmartTargetOnOutOfCombat = true
+				frame:RegisterEvent("PLAYER_REGEN_ENABLED")
+			else
+				self:UpdateSmartTarget()
+			end
+		end
+	end)
+	if not Bartender4.GameType.Classic or Bartender4.GameType.ClassicCata or Bartender4.GameType.ClassicMists then
+		frame:RegisterEvent("PLAYER_TALENT_UPDATE")
+		frame:RegisterUnitEvent("PLAYER_SPECIALIZATION_CHANGED", "player")
+	end
+	frame:RegisterEvent("LEARNED_SPELL_IN_SKILL_LINE")
+	self.smartTargetFrame = frame
+end
+
+function BT4ActionBars:UpdateSmartTarget()
+	if not self.actionbars then return end
+	for _, bar in pairs(self.actionbars) do
+		if not bar.disabled and (bar.config.autoassist or bar.config.mouseover) then
+			bar:SetupSmartTarget()
+		end
+	end
+end
+
 -- Creates a new bar object based on the id and the specified config
 function BT4ActionBars:Create(id, config, bindingmapping)
 	id = tostring(id)
 	local bar = setmetatable(Bartender4.StateBar:Create(id, config, self:GetBarName(id)), ActionBar_MT)
 	bar.module = self
 	bar.bindingmapping = bindingmapping
-
-	bar:SetScript("OnEvent", bar.OnEvent)
-	if not Bartender4.GameType.Classic or Bartender4.GameType.ClassicCata or Bartender4.GameType.ClassicMists then
-		bar:RegisterEvent("PLAYER_TALENT_UPDATE")
-		bar:RegisterUnitEvent("PLAYER_SPECIALIZATION_CHANGED", "player")
-	end
-
-	bar:RegisterEvent("LEARNED_SPELL_IN_SKILL_LINE")
-	bar:RegisterEvent("PLAYER_REGEN_ENABLED")
 
 	self:CreateBarOption(id)
 

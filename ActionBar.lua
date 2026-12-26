@@ -62,23 +62,6 @@ function ActionBar:SavePosition()
 	end
 end
 
-function ActionBar:OnEvent(event, ...)
-	if event == "PLAYER_TALENT_UPDATE" or event == "PLAYER_SPECIALIZATION_CHANGED" or event == "LEARNED_SPELL_IN_SKILL_LINE" then
-		if InCombatLockdown() then
-			self.updateSmartTargetOnOutOfCombat = true
-		else
-			self:SetupSmartTarget()
-		end
-	elseif event == "PLAYER_REGEN_ENABLED" then
-		if self.updateSmartTargetOnOutOfCombat and not InCombatLockdown() then
-			self.updateSmartTargetOnOutOfCombat = nil
-			self:SetupSmartTarget()
-		end
-	end
-
-	StateBar.OnEvent(self, event, ...)
-end
-
 local function updateTextElementConfig(buttonConfig, config)
 	buttonConfig.font.font = LSM:Fetch("font", config.font, true)
 	buttonConfig.font.size = config.fontSize
@@ -125,7 +108,11 @@ function ActionBar:UpdateButtonConfig()
 		self:ForAll("UpdateConfig", self.buttonConfig)
 	end
 
-	self:ForAll("SetAttribute", "smarttarget", self.config.autoassist or self.config.mouseover)
+	local smarttarget = self.config.autoassist or self.config.mouseover
+	if smarttarget then
+		self:SetupSmartTarget()
+	end
+	self:ForAll("SetAttribute", "smarttarget", smarttarget)
 	-- self casting
 	self:UpdateSelfCast()
 	-- button lock
@@ -168,22 +155,26 @@ local UpdateSmartTarget = [[
 	end
 ]]
 
-function ActionBar:SetupSmartTarget()
-	local s = [[
-		BT_Spell_Overrides = newtable()
-		BT_Spell_Overrides[16979] = 102401 -- wild charge (bear)
-		BT_Spell_Overrides[49376] = 102401 -- wild charge (cat)
-	]]
+local smartTargetParts = {
+	"BT_Spell_Overrides = newtable()",
+	"BT_Spell_Overrides[16979] = 102401 -- wild charge (bear)",
+	"BT_Spell_Overrides[49376] = 102401 -- wild charge (cat)",
+}
+local cachedSmartTargetSnippet
 
+local function BuildSmartTargetSnippet()
+	local hasSpellBookAPI = C_SpellBook and C_SpellBook.GetSpellBookItemType
+	local count = 3
 	local i = 1
 	local subtype, action, spellId = GetSpellBookItemInfo(i, "spell")
 	while subtype do
 		if subtype == "SPELL" then
-			if not (C_SpellBook and C_SpellBook.GetSpellBookItemType) then
+			if not hasSpellBookAPI then
 				spellId = select(7, GetSpellInfo(i, "spell"))
 			end
 			if spellId and spellId ~= action then
-				s = s .. "\n" .. ([[ BT_Spell_Overrides[%d] = %d ]]):format(spellId, action)
+				count = count + 1
+				smartTargetParts[count] = ("BT_Spell_Overrides[%d] = %d"):format(spellId, action)
 			end
 		end
 
@@ -191,9 +182,53 @@ function ActionBar:SetupSmartTarget()
 		subtype, action, spellId = GetSpellBookItemInfo(i, "spell")
 	end
 
-	self:Execute(s)
+	for j = count + 1, #smartTargetParts do
+		smartTargetParts[j] = nil
+	end
 
-	self:SetAttribute("ChildUpdateSmartTarget", UpdateSmartTarget)
+	cachedSmartTargetSnippet = table.concat(smartTargetParts, "\n")
+	return cachedSmartTargetSnippet
+end
+
+function ActionBar:InvalidateSmartTargetCache()
+	cachedSmartTargetSnippet = nil
+end
+
+function ActionBar:SetupSmartTarget()
+	if not self.smartTargetAttributeSet then
+		self:SetAttribute("ChildUpdateSmartTarget", UpdateSmartTarget)
+		self.smartTargetAttributeSet = true
+	end
+
+	if not self.config.autoassist and not self.config.mouseover then
+		return
+	end
+
+	local snippet = cachedSmartTargetSnippet or BuildSmartTargetSnippet()
+	if self.lastSmartTargetSnippet ~= snippet then
+		self:Execute(snippet)
+		self.lastSmartTargetSnippet = snippet
+	end
+end
+
+function ActionBar:SetConfigAutoAssist(option, value)
+	if value ~= nil then
+		self.config.autoassist = value
+	end
+	if self.config.autoassist or self.config.mouseover then
+		self:SetupSmartTarget()
+	end
+	StateBar.SetConfigAutoAssist(self, option, value)
+end
+
+function ActionBar:SetConfigMouseOver(option, value)
+	if value ~= nil then
+		self.config.mouseover = value
+	end
+	if self.config.autoassist or self.config.mouseover then
+		self:SetupSmartTarget()
+	end
+	StateBar.SetConfigMouseOver(self, option, value)
 end
 
 function ActionBar:SetupSmartButton(button)
