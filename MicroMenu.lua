@@ -267,6 +267,29 @@ if not Bartender4.GameType.Classic then
 		},
 	}, Bartender4.Bar.defaults) }
 
+	local function noop() end
+
+	-- QueueStatusButton is a system of the edit mode, which re-anchors and scales it on layout updates,
+	-- spec changes, micro menu updates, and the Minimap.OnScaleUpdated callback.
+	-- Instead of undoing that afterwards, detach it once: its SetPoint, ClearAllPoints, and SetScale
+	-- do nothing, and the bar positions it through SetPointBase and ClearAllPointsBase.
+	local function detachButtonFromEditMode(button)
+		button:SetScaleBase(1)
+		button.SetScale = noop
+		button.SetPoint = noop
+		button.ClearAllPoints = noop
+
+		if button.snappedToFrame then
+			button.snappedToFrame:RemoveSnappedFrame(button)
+			Bartender4.Util:PurgeKey(button, "snappedToFrame")
+		end
+
+		-- The selection of the edit mode would allow to drag the button. It has to remain a child of the button,
+		-- the edit mode calculates the clamp insets of the button from the position of both.
+		button.Selection:SetAlpha(0)
+		button.Selection:EnableMouse(false)
+	end
+
 	function QueueStatusMod:OnInitialize()
 		self.db = Bartender4.db:RegisterNamespace("QueueStatus", queuedefaults)
 		self:SetEnabledState(self.db.profile.enabled)
@@ -278,21 +301,23 @@ if not Bartender4.GameType.Classic then
 			self.bar:SetSize(45, 45)
 			self.bar.content = QueueStatusButton
 			self.bar.content:SetParent(self.bar)
-		end
-		if QueueStatusButton.UpdatePosition then
-			self:SecureHook(QueueStatusButton, "UpdatePosition", "UpdateLayout")
+
+			detachButtonFromEditMode(QueueStatusButton)
 		end
 		self.bar:Enable()
 		self:ToggleOptions()
 		self:ApplyConfig()
+
+		self:SecureHook(QueueStatusButton, "HighlightSystem")
 	end
 
 	function QueueStatusMod:ApplyConfig()
 		self.bar:ApplyConfig(self.db.profile)
 	end
 
-	function QueueStatusMod:UpdateLayout()
-		self.bar:PerformLayout()
+	-- Highlighting the button in the edit mode registers it as a snap target for other systems.
+	function QueueStatusMod:HighlightSystem()
+		EditModeMagnetismManager:UnregisterFrame(QueueStatusButton)
 	end
 
 	function QueueStatusBar:ApplyConfig(config)
@@ -306,7 +331,7 @@ if not Bartender4.GameType.Classic then
 
 	function QueueStatusBar:PerformLayout()
 		local bar = self.content
-		bar:ClearAllPoints()
-		bar:SetPoint("TOPLEFT", self, "TOPLEFT", 0, 0)
+		bar:ClearAllPointsBase()
+		bar:SetPointBase("TOPLEFT", self, "TOPLEFT", 0, 0)
 	end
 end
